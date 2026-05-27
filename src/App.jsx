@@ -1,122 +1,119 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
-import './App.css'
+import { useState } from 'react';
+import { useConfig } from './hooks/useConfig';
+import { I18nProvider } from './i18n/I18nContext';
+import TopPage from './components/TopPage';
+import TrainingSetup from './components/TrainingSetup';
+import SimpleRT from './components/SimpleRT';
+import ChoiceRT from './components/ChoiceRT';
+import GoNoGo from './components/GoNoGo';
+import FullTraining from './components/FullTraining';
+import './App.css';
 
-function App() {
-  const [count, setCount] = useState(0)
+function Inner() {
+  const [page, setPage] = useState('top');
+  const [phase, setPhase] = useState('setup');
+  const [trialsCount, setTrialsCount] = useState(null);
+  const config = useConfig();
 
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+  if (!config) {
+    return <div className="loading">Loading...</div>;
+  }
 
-      <div className="ticks"></div>
+  function navigate(target) {
+    setPage(target);
+    setPhase('setup');
+    setTrialsCount(null);
+  }
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+  function handleStart(count) {
+    setTrialsCount(count);
+    setPhase('training');
+  }
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+  function handleReplayToSetup() {
+    setPhase('setup');
+    setTrialsCount(null);
+  }
+
+  function handleBack() {
+    setPage('top');
+  }
+
+  if (page === 'top') {
+    return <TopPage onNavigate={navigate} />;
+  }
+
+  if (phase === 'setup') {
+    const defaultCounts = {
+      simpleRT: config.simpleRT.trials,
+      choiceRT: config.choiceRT.trials,
+      goNoGo: config.goNoGo.rounds,
+      fullTraining: config.simpleRT.trials,
+    };
+    return (
+      <TrainingSetup
+        training={page}
+        defaultCount={defaultCounts[page]}
+        onBack={handleBack}
+        onStart={handleStart}
+      />
+    );
+  }
+
+  const n = trialsCount;
+
+  if (page === 'simpleRT') {
+    return (
+      <SimpleRT
+        config={{ ...config.simpleRT, trials: n }}
+        onBack={handleBack}
+        onReplay={handleReplayToSetup}
+      />
+    );
+  }
+
+  if (page === 'choiceRT') {
+    return (
+      <ChoiceRT
+        config={{ ...config.choiceRT, trials: n, staticTrials: Math.min(config.choiceRT.staticTrials, Math.floor(n / 2)) }}
+        onBack={handleBack}
+        onReplay={handleReplayToSetup}
+      />
+    );
+  }
+
+  if (page === 'goNoGo') {
+    return (
+      <GoNoGo
+        config={{ ...config.goNoGo, rounds: n }}
+        onBack={handleBack}
+        onReplay={handleReplayToSetup}
+      />
+    );
+  }
+
+  if (page === 'fullTraining') {
+    const fullConfig = {
+      simpleRT: { ...config.simpleRT, trials: n },
+      choiceRT: { ...config.choiceRT, trials: n, staticTrials: Math.min(config.choiceRT.staticTrials, Math.floor(n / 2)) },
+      goNoGo: { ...config.goNoGo, rounds: n },
+    };
+    return (
+      <FullTraining
+        config={fullConfig}
+        onBack={handleBack}
+        onReplay={handleReplayToSetup}
+      />
+    );
+  }
+
+  return null;
 }
 
-export default App
+export default function App() {
+  return (
+    <I18nProvider>
+      <Inner />
+    </I18nProvider>
+  );
+}

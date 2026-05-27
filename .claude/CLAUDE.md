@@ -19,6 +19,11 @@ This is a reaction-time trainer game website built with React + Vite, deployed o
 - All website text must be in English.
 - Use simple words and short sentences. Avoid technical jargon or complex phrasing.
 
+## Communication
+
+- Always respond to the user in Japanese.
+- All human-readable output — explanations, comments, status messages, plans — must be in Japanese. Code identifiers and technical strings are exempt.
+
 ## Code Style
 
 - Prefer editing existing files over creating new ones.

@@ -1,0 +1,28 @@
+{
+  "simpleRT": {
+    "trials": 10,
+    "waitMinMs": 1000,
+    "waitMaxMs": 5000,
+    "timeoutMs": 1000,
+    "resultDisplayMs": 1000
+  },
+  "choiceRT": {
+    "trials": 10,
+    "baseMin": 10,
+    "baseMax": 20,
+    "spread": 4,
+    "numberCountMin": 5,
+    "numberCountMax": 9,
+    "staticTrials": 5,
+    "displayMs": 1500,
+    "answerDisplayMs": 500
+  },
+  "goNoGo": {
+    "rounds": 10,
+    "waitMinMs": 500,
+    "waitMaxMs": 2000,
+    "timeoutMs": 1000,
+    "colorDisplayMs": 1000,
+    "resultDisplayMs": 1000
+  }
+}
