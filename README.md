@@ -1,16 +1,159 @@
-# React + Vite
+主にFPS向けの反応速度を鍛えるためのウェブサイト
+静的ウェブサイトで、情報の通信や保存を行わない。
+また、ここに書かれている各種数値は適宜調整される可能性がある。
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+トレーニング項目は以下の通り
+- Simple RT
+- Choice RT
+- Go/No Go
 
-Currently, two official plugins are available:
+また、雑多機能として、軽運動のセットをモーダルで表示する。
+また、各種トレーニングの通しメニューも用意する。
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+---
 
-## React Compiler
+## 数値設定
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+各種数値はアプリ外のコンフィグファイル（JSON）で設定・調整可能。
+以下の数値はすべてコンフィグ対象。
 
-## Expanding the ESLint configuration
+ファイルは `public/config.json` に配置し、アプリ起動時にfetchで読み込む。
+ビルド不要で数値を変更できる。
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+```json
+{
+  "simpleRT": {
+    "trials": 10,
+    "waitMinMs": 1000,
+    "waitMaxMs": 5000,
+    "timeoutMs": 1000,
+    "resultDisplayMs": 1000
+  },
+  "choiceRT": {
+    "trials": 10,
+    "numberMin": 0,
+    "numberMax": 25,
+    "numberCountMin": 5,
+    "numberCountMax": 10,
+    "staticTrials": 5,
+    "displayMs": 1500,
+    "answerDisplayMs": 500
+  },
+  "goNoGo": {
+    "rounds": 10,
+    "waitMinMs": 500,
+    "waitMaxMs": 2000,
+    "timeoutMs": 1000,
+    "colorDisplayMs": 1000,
+    "resultDisplayMs": 1000
+  }
+}
+```
+
+---
+
+## 各種項目の詳細
+
+### Simple RT
+
+黒い画面から白い画面になったタイミングで画面をクリックさせる。
+白い画面になってから何ミリ秒でクリックされたかを計測する。
+これは10回繰り返される。
+
+**流れ**
+
+黒画面（1〜5秒ランダムWait）→ 白画面 → クリック待ち（最大1秒）→ 結果表示1秒 → 黒画面に戻り次の回へ
+
+この流れを10回繰り返す。最後は統計を表示する。
+
+**詳細仕様**
+- 黒画面中のクリック（フライング）は完全に無視し、試行を継続する
+- 白画面が1秒経過してもクリックされなかった場合は失敗として記録する
+- 成功時は結果を `123.45ms` 形式で1秒間表示し、その後黒画面に戻る
+- 失敗時は「Fail」を1秒間表示し、その後黒画面に戻る
+
+**統計表示**
+- 平均・最速・最遅（失敗回は除外して計算）
+- 棒グラフで各回の記録を表示
+  - 失敗回はその位置に何も描かない
+  - 失敗回の前後をつなぐ折れ線を赤色にする（失敗が連続した場合も同様）
+- 再プレイボタン・トップへ戻るボタンを配置
+
+---
+
+### Choice RT
+
+画面中にまばらに存在する数字のなかから最も大きい数値を目で探す練習。
+選択はユーザーの意識内のみで行い、データの計測・記録は一切しない。
+
+**流れ**
+
+数字表示（1.5秒）→ 正解以外をフェードアウト → 正解数字のみ0.5秒表示 → 自動で次の回へ
+
+この流れを10回繰り返す。
+
+**詳細仕様**
+- 数字の範囲・個数はコンフィグで設定（目安：0〜25の整数、5〜10個のランダム）
+- 数字の初期配置は毎回ランダム
+- 最初の5回：数字の位置は静止
+- 後の5回：数字がランダムな速度でランダムな方向に移動。画面端に到達しないようアルゴリズムで調整
+- 数値の選択は、極端にわかりやすい組み合わせにならないよう配慮したアルゴリズムを使用するか、事前定義テーブルからランダムに選択する
+
+**終了後**
+- 統計なし
+- 完了表示・再プレイボタン・トップへ戻るボタンを配置
+
+---
+
+### Go/No Go
+
+基本的な部分はSimple RTと同じだが、反応すべき条件と反応してはいけない条件が存在する。
+青画面になったときにクリックし、赤画面になったときはクリックしない。
+
+**流れ**
+
+黒画面（0.5〜2秒ランダムWait）→ 赤または青に完全ランダム（50:50）で変更
+- 赤の場合：1秒表示後に黒画面に戻り、再抽選（ラウンドカウントなし）
+- 青の場合：時間計測開始・クリック待ち（最大1秒）→ 結果表示1秒 → 黒画面に戻り次のラウンドへ
+
+これを10ラウンド繰り返す。最後は統計を表示する。
+
+**ラウンドカウントの定義**
+- 青画面でのクリック（成功）→ 1ラウンド
+- 青画面でのタイムアウト（失敗）→ 1ラウンド
+- 赤画面でのクリック（失敗）→ 1ラウンド
+- 赤画面でクリックせず待機（正常）→ ラウンドカウントなし
+
+**統計表示**
+- 平均・最速・最遅（失敗回は除外して計算）
+- 棒グラフで各回の記録を表示
+  - 失敗回はその位置に何も描かない
+  - 失敗回の前後をつなぐ折れ線を赤色にする（失敗が連続した場合も同様）
+- 再プレイボタン・トップへ戻るボタンを配置
+
+---
+
+### 軽運動
+
+深呼吸3回、肩回し10回、ジャンプ3回、手首のストレッチ10回、首回し5回 の手順をモーダルで表示する。
+操作・計測は一切なく、閉じるボタンのみ配置する。
+
+---
+
+### 通しトレーニング
+
+Simple RT → Choice RT → Go/No Go の順でそれぞれを行う。
+各トレーニング終了後は統計（またはChoice RTの場合は完了画面）を表示し、「次へ」ボタンで次のトレーニングに進む。
+「次へ」が表示されている画面には中断ボタンも配置し、押下するとトップページへ戻る。
+すべて終了後、各トレーニングの統計をまとめた最終サマリーを表示する。
+サマリー画面には通しトレーニングをやり直す再プレイボタンとトップへ戻るボタンを配置する。
+
+---
+
+## 画面構成
+
+- **トップページ**：各トレーニング・軽運動・通しトレーニングを選択
+- **各トレーニング画面**：トレーニング本体
+- **統計画面**：各トレーニング終了後に表示（Choice RTは完了画面のみ）
+- **最終サマリー**：通しトレーニング終了後に表示
+- **軽運動モーダル**：トップページから開閉できるモーダル
