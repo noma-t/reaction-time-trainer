@@ -12,8 +12,10 @@ export default function SimpleRT({ config, onBack, onComplete, onReplay, nextLab
   const resultsRef = useRef([]);
   const startTimeRef = useRef(null);
   const timerRef = useRef(null);
+  const rafRef = useRef(null);
 
   function clear() {
+    cancelAnimationFrame(rafRef.current);
     clearTimeout(timerRef.current);
   }
 
@@ -36,12 +38,8 @@ export default function SimpleRT({ config, onBack, onComplete, onReplay, nextLab
   }
 
   function startGo() {
+    startTimeRef.current = null;
     setPhase('go');
-    startTimeRef.current = performance.now();
-    timerRef.current = setTimeout(() => {
-      resultsRef.current.push(null);
-      showResult(null);
-    }, config.timeoutMs);
   }
 
   function startBlack() {
@@ -56,6 +54,23 @@ export default function SimpleRT({ config, onBack, onComplete, onReplay, nextLab
   }, []);
 
   useEffect(() => {
+    if (phase !== 'go') return;
+    let goTimeoutId;
+    rafRef.current = requestAnimationFrame(() => {
+      startTimeRef.current = performance.now();
+      goTimeoutId = setTimeout(() => {
+        resultsRef.current.push(null);
+        showResult(null);
+      }, config.timeoutMs);
+      timerRef.current = goTimeoutId;
+    });
+    return () => {
+      cancelAnimationFrame(rafRef.current);
+      clearTimeout(goTimeoutId);
+    };
+  }, [phase]);
+
+  useEffect(() => {
     function onKey(e) {
       if (e.key === 'Escape') {
         clear();
@@ -67,7 +82,7 @@ export default function SimpleRT({ config, onBack, onComplete, onReplay, nextLab
   }, [onBack]);
 
   function handleClick() {
-    if (phase !== 'go') return;
+    if (phase !== 'go' || startTimeRef.current === null) return;
     clear();
     const rt = performance.now() - startTimeRef.current;
     resultsRef.current.push(rt);

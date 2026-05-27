@@ -12,8 +12,10 @@ export default function GoNoGo({ config, onBack, onComplete, onReplay, nextLabel
   const resultsRef = useRef([]);
   const startTimeRef = useRef(null);
   const timerRef = useRef(null);
+  const rafRef = useRef(null);
 
   function clear() {
+    cancelAnimationFrame(rafRef.current);
     clearTimeout(timerRef.current);
   }
 
@@ -44,17 +46,11 @@ export default function GoNoGo({ config, onBack, onComplete, onReplay, nextLabel
   function pickColor() {
     const isBlue = Math.random() < 0.5;
     if (isBlue) {
+      startTimeRef.current = null;
       setPhase('blue');
-      startTimeRef.current = performance.now();
-      timerRef.current = setTimeout(() => {
-        resultsRef.current.push(null);
-        showResult(null);
-      }, config.timeoutMs);
     } else {
       setPhase('red');
-      timerRef.current = setTimeout(() => {
-        startBlack();
-      }, config.colorDisplayMs);
+      timerRef.current = setTimeout(startBlack, config.colorDisplayMs);
     }
   }
 
@@ -62,6 +58,23 @@ export default function GoNoGo({ config, onBack, onComplete, onReplay, nextLabel
     startBlack();
     return clear;
   }, []);
+
+  useEffect(() => {
+    if (phase !== 'blue') return;
+    let goTimeoutId;
+    rafRef.current = requestAnimationFrame(() => {
+      startTimeRef.current = performance.now();
+      goTimeoutId = setTimeout(() => {
+        resultsRef.current.push(null);
+        showResult(null);
+      }, config.timeoutMs);
+      timerRef.current = goTimeoutId;
+    });
+    return () => {
+      cancelAnimationFrame(rafRef.current);
+      clearTimeout(goTimeoutId);
+    };
+  }, [phase]);
 
   useEffect(() => {
     function onKey(e) {
@@ -85,6 +98,7 @@ export default function GoNoGo({ config, onBack, onComplete, onReplay, nextLabel
     }
 
     if (phase === 'blue') {
+      if (startTimeRef.current === null) return;
       clear();
       const rt = performance.now() - startTimeRef.current;
       resultsRef.current.push(rt);
