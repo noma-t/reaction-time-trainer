@@ -12,6 +12,12 @@ This is a reaction-time trainer game website built with React + Vite, deployed o
 
 - Do **not** include `Co-Authored-By: Claude` or any Anthropic AI attribution in commit messages.
 - Commit messages should reflect the actual change concisely.
+- Write commit messages in Japanese.
+
+## Language
+
+- All website text must be in English.
+- Use simple words and short sentences. Avoid technical jargon or complex phrasing.
 
 ## Code Style
 
